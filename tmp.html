@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="RuType" />
+  <title>RuType — Phonetic Scratchpad</title>
+  <style>
+    :root {
+      --bg: #181a20;
+      --surface: #22262f;
+      --border: #323846;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --accent-off: #475569;
+      --primary: #3b82f6;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom) 16px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 0;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.15rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.15s ease;
+    }
+
+    .badge.on { background: var(--accent); color: #052e16; }
+    .badge.off { background: var(--accent-off); color: #e2e8f0; }
+
+    .toolbar {
+      display: flex;
+      gap: 8px;
+    }
+
+    button {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s ease, transform 0.05s ease;
+    }
+
+    button:active { transform: scale(0.97); }
+    button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+    textarea#editor {
+      flex: 1;
+      width: 100%;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      font-size: 1.25rem;
+      line-height: 1.6;
+      resize: none;
+      outline: none;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    textarea#editor:focus {
+      border-color: var(--primary);
+    }
+
+    footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 2px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    /* Modal for Keymap JSON Editor */
+    dialog {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      width: min(560px, 92vw);
+      max-height: 85dvh;
+      margin: auto;
+    }
+
+    dialog::backdrop {
+      background: rgba(0, 0, 0, 0.65);
+    }
+
+    dialog h2 {
+      font-size: 1.1rem;
+      margin-bottom: 6px;
+    }
+
+    dialog p {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    textarea#jsonInput {
+      width: 100%;
+      height: 300px;
+      background: var(--bg);
+      color: #a5f3fc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.85rem;
+      resize: vertical;
+      margin-bottom: 14px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <span>R → Я</span>
+      <span id="modeToggle" class="badge on" title="Toggle with Ctrl+Space or Alt+R">RU: ON</span>
+    </div>
+    <div class="toolbar">
+      <button id="copyBtn" class="primary">Copy Text</button>
+      <button id="clearBtn">Clear</button>
+      <button id="configBtn">Keymap</button>
+    </div>
+  </header>
+
+  <textarea id="editor" placeholder="Start typing with your Magic Keyboard... (e.g., privet, z + h + Space = ж)" autofocus></textarea>
+
+  <footer>
+    <span>Toggle: <strong>Alt + R</strong> or tap badge</span>
+    <span id="statusText">Combos commit on Space</span>
+  </footer>
+
+  <dialog id="configDialog">
+    <h2>Keymap Configuration (JSON)</h2>
+    <p>Edit single 1-to-1 mappings or 2-letter Spacebar combos. Saved locally on your iPad.</p>
+    <textarea id="jsonInput" spellcheck="false"></textarea>
+    <div class="modal-actions">
+      <button id="resetDefaultBtn">Reset Default</button>
+      <div style="display:flex; gap:8px;">
+        <button id="closeModalBtn">Cancel</button>
+        <button id="saveConfigBtn" class="primary">Save & Apply</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    const DEFAULT_KEYMAP = {
+      SingleMappings: {
+        a: "а", b: "б", v: "в", g: "г", d: "д",
+        e: "е", z: "з", i: "и", j: "й", k: "к",
+        l: "л", m: "м", n: "н", o: "о", p: "п",
+        r: "р", s: "с", t: "т", u: "у", f: "ф",
+        h: "х", x: "х", c: "ц", w: "щ", y: "ы",
+        "'": "ь"
+      },
+      ComboMappings: {
+        zh: { Backspaces: 2, Output: "ж" },
+        ch: { Backspaces: 2, Output: "ч" },
+        sh: { Backspaces: 2, Output: "ш" },
+        yo: { Backspaces: 2, Output: "ё" },
+        jo: { Backspaces: 2, Output: "ё" },
+        yu: { Backspaces: 2, Output: "ю" },
+        ju: { Backspaces: 2, Output: "ю" },
+        ya: { Backspaces: 2, Output: "я" },
+        ja: { Backspaces: 2, Output: "я" },
+        "e'": { Backspaces: 2, Output: "э" },
+        "''": { Backspaces: 2, Output: "ъ" }
+      }
+    };
+
+    const STORAGE_KEY = "rutype_keymap_v1";
+    let keymap = loadKeymap();
+    let isActive = true;
+    let history = "";
+
+    const editor = document.getElementById("editor");
+    const modeToggle = document.getElementById("modeToggle");
+    const statusText = document.getElementById("statusText");
+    const copyBtn = document.getElementById("copyBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const configBtn = document.getElementById("configBtn");
+    const configDialog = document.getElementById("configDialog");
+    const jsonInput = document.getElementById("jsonInput");
+
+    function loadKeymap() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch (e) {
+        console.error("Failed to parse saved keymap:", e);
+      }
+      return structuredClone(DEFAULT_KEYMAP);
+    }
+
+    function toggleMode() {
+      isActive = !isActive;
+      history = "";
+      modeToggle.textContent = isActive ? "RU: ON" : "RU: OFF";
+      modeToggle.className = `badge ${isActive ? "on" : "off"}`;
+      editor.focus();
+    }
+
+    function insertAtCursor(text, backspaces = 0) {
+      const start = editor.selectionStart;
+      const end = editor.selectionEnd;
+      const deleteFrom = Math.max(0, start - backspaces);
+
+      editor.setRangeText(text, deleteFrom, end, "end");
+    }
+
+    function isUpperCase(char) {
+      return char !== char.toLowerCase() && char === char.toUpperCase();
+    }
+
+    // Reset history on cursor clicks or selection changes
+    editor.addEventListener("click", () => { history = ""; });
+    editor.addEventListener("blur", () => { history = ""; });
+
+    editor.addEventListener("keydown", (e) => {
+      // Shortcut: Alt + R (Option + R on Magic Keyboard) toggles RU/EN
+      if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === "KeyR") {
+        e.preventDefault();
+        toggleMode();
+        return;
+      }
+
+      if (!isActive) return;
+
+      // Let Cmd/Ctrl/Alt shortcuts pass through (Cmd+C, Cmd+A, Cmd+Z, etc.)
+      if (e.metaKey || e.ctrlKey || e.altKey) {
+        history = "";
+        return;
+      }
+
+      // Spacebar commits 2-char combos
+      if (e.key === " ") {
+        if (history.length === 2) {
+          const comboKey = history.toLowerCase();
+          const rule = keymap.ComboMappings[comboKey];
+          if (rule) {
+            e.preventDefault();
+            const startedUpper = isUpperCase(history[0]);
+            const outChar = startedUpper ? rule.Output.toUpperCase() : rule.Output;
+            insertAtCursor(outChar + " ", rule.Backspaces ?? 2);
+            history = "";
+            return;
+          }
+        }
+        history = "";
+        return;
+      }
+
+      // Navigation & editing keys reset lookbehind buffer
+      if (["Enter", "Backspace", "Tab", "Escape", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "Delete"].includes(e.key)) {
+        history = "";
+        return;
+      }
+
+      // Process printable single characters
+      if (e.key.length === 1) {
+        const lower = e.key.toLowerCase();
+        const mapped = keymap.SingleMappings[lower];
+
+        if (mapped) {
+          e.preventDefault();
+          const outChar = isUpperCase(e.key) ? mapped.toUpperCase() : mapped;
+          insertAtCursor(outChar, 0);
+          history = (history + e.key).slice(-2);
+        } else {
+          history = "";
+        }
+      }
+    });
+
+    modeToggle.addEventListener("click", toggleMode);
+
+    copyBtn.addEventListener("click", async () => {
+      if (!editor.value) return;
+      await navigator.clipboard.writeText(editor.value);
+      const prev = copyBtn.textContent;
+      copyBtn.textContent = "Copied!";
+      setTimeout(() => { copyBtn.textContent = prev; }, 1200);
+      editor.focus();
+    });
+
+    clearBtn.addEventListener("click", () => {
+      editor.value = "";
+      history = "";
+      editor.focus();
+    });
+
+    configBtn.addEventListener("click", () => {
+      jsonInput.value = JSON.stringify(keymap, null, 2);
+      configDialog.showModal();
+    });
+
+    document.getElementById("closeModalBtn").addEventListener("click", () => {
+      configDialog.close();
+      editor.focus();
+    });
+
+    document.getElementById("resetDefaultBtn").addEventListener("click", () => {
+      jsonInput.value = JSON.stringify(DEFAULT_KEYMAP, null, 2);
+    });
+
+    document.getElementById("saveConfigBtn").addEventListener("click", () => {
+      try {
+        const parsed = JSON.parse(jsonInput.value);
+        if (!parsed.SingleMappings || !parsed.ComboMappings) {
+          throw new Error("JSON must contain SingleMappings and ComboMappings.");
+        }
+        keymap = parsed;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(keymap));
+        history = "";
+        configDialog.close();
+        statusText.textContent = "Keymap saved!";
+        setTimeout(() => { statusText.textContent = "Combos commit on Space"; }, 2000);
+        editor.focus();
+      } catch (err) {
+        alert("Invalid JSON: " + err.message);
+      }
+    });
+  </script>
+</body>
+</html>
