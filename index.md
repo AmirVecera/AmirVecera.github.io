@@ -8,4 +8,4 @@ title: Home
 Here you can explore my public notes or log in to view private posts.
 
 * [Go to Public Page](./public.html)
-* [Go to Private Page](./private.html)
+* [Go to tmp file](./tmp.html)
